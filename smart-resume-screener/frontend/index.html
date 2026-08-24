@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Resume Screener</title>
+<style>
+  :root {
+    --ink: #1c1a17;
+    --paper: #faf8f4;
+    --panel: #ffffff;
+    --line: #e4ded3;
+    --accent: #2d5a4a;
+    --accent-soft: #e8efe9;
+    --flag: #a34b3f;
+    --flag-soft: #f5e6e2;
+    --mono: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+    --serif: 'Source Serif 4', Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.5;
+  }
+  header {
+    padding: 2.5rem 2rem 1.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  header .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  header h1 {
+    font-family: var(--serif);
+    font-size: 2rem;
+    font-weight: 600;
+    margin: 0.3rem 0 0.2rem;
+  }
+  header p { margin: 0; color: #6b6459; max-width: 46ch; }
+
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 2rem;
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: 1fr 1fr;
+  }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1.5rem;
+  }
+  .panel h2 {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0 0 1rem;
+    color: #6b6459;
+  }
+  label { display: block; font-size: 0.85rem; margin: 0.75rem 0 0.25rem; color: #6b6459; }
+  input[type=text], textarea, select {
+    width: 100%;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    background: var(--paper);
+  }
+  textarea { resize: vertical; min-height: 100px; }
+  button {
+    margin-top: 1rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 0.65rem 1.1rem;
+    border-radius: 4px;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  button:hover { opacity: 0.92; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+  .full { grid-column: 1 / -1; }
+
+  .status { font-family: var(--mono); font-size: 0.8rem; margin-top: 0.6rem; color: var(--accent); min-height: 1.2em; }
+  .status.err { color: var(--flag); }
+
+  .shortlist-item {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 0.85rem;
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    gap: 1rem;
+  }
+  .score-badge {
+    font-family: var(--mono);
+    font-size: 1.4rem;
+    font-weight: 600;
+    height: 52px;
+    width: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .score-badge.low { background: var(--flag-soft); color: var(--flag); }
+  .candidate-name { font-weight: 600; font-size: 1.02rem; }
+  .filename { font-family: var(--mono); font-size: 0.75rem; color: #8b8478; margin-bottom: 0.4rem; }
+  .justification { font-size: 0.88rem; color: #4a4640; margin: 0.4rem 0; }
+  .skill-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+  .tag { font-family: var(--mono); font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 3px; }
+  .tag.matched { background: var(--accent-soft); color: var(--accent); }
+  .tag.missing { background: var(--flag-soft); color: var(--flag); }
+
+  select#matchResumeSelect, select#jobSelect { margin-bottom: 0.5rem; }
+
+  .config-note {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: #8b8478;
+    padding: 0.75rem 1rem;
+    background: #f2efe9;
+    border-radius: 4px;
+    margin: 0 2rem 1rem;
+    max-width: 916px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Smart Resume Screener</div>
+  <h1>Candidate matching dashboard</h1>
+  <p>Upload resumes, post a job description, and get LLM-scored, ranked shortlists with justification.</p>
+</header>
+
+<div class="config-note" id="apiConfigNote">
+  API base URL: <span id="apiBaseDisplay"></span> — edit <code>API_BASE</code> in this file if your backend runs elsewhere.
+</div>
+
+<main>
+
+  <section class="panel">
+    <h2>1 · Post a job description</h2>
+    <label for="jobTitle">Job title</label>
+    <input type="text" id="jobTitle" placeholder="Backend Engineer - Python" />
+    <label for="jobText">Job description</label>
+    <textarea id="jobText" placeholder="Paste the full job description here..."></textarea>
+    <button id="createJobBtn">Save job</button>
+    <div class="status" id="jobStatus"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2 · Upload a resume</h2>
+    <label for="resumeFile">Resume file (PDF or .txt)</label>
+    <input type="file" id="resumeFile" accept=".pdf,.txt" />
+    <button id="uploadResumeBtn">Upload &amp; parse</button>
+    <div class="status" id="resumeStatus"></div>
+  </section>
+
+  <section class="panel full">
+    <h2>3 · Score a candidate against a job</h2>
+    <label for="jobSelect">Job</label>
+    <select id="jobSelect"></select>
+    <label for="matchResumeSelect">Resume</label>
+    <select id="matchResumeSelect"></select>
+    <button id="runMatchBtn">Run match</button>
+    <button class="secondary" id="refreshListsBtn" type="button">Refresh lists</button>
+    <div class="status" id="matchStatus"></div>
+  </section>
+
+  <section class="panel full">
+    <h2>4 · Shortlist</h2>
+    <label for="shortlistJobSelect">Job</label>
+    <select id="shortlistJobSelect"></select>
+    <button id="loadShortlistBtn">Load shortlist</button>
+    <div id="shortlistResults" style="margin-top: 1rem;"></div>
+  </section>
+
+</main>
+
+<script>
+// Point this at your running backend (see backend/README section "Run locally").
+const API_BASE = "http://localhost:8000/api";
+document.getElementById("apiBaseDisplay").textContent = API_BASE;
+
+const $ = (id) => document.getElementById(id);
+
+function setStatus(el, msg, isError = false) {
+  el.textContent = msg;
+  el.className = "status" + (isError ? " err" : "");
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, options);
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`${res.status}: ${body}`);
+  }
+  return res.json();
+}
+
+// --- Job creation ---
+$("createJobBtn").addEventListener("click", async () => {
+  const title = $("jobTitle").value.trim();
+  const raw_text = $("jobText").value.trim();
+  if (!title || !raw_text) return setStatus($("jobStatus"), "Title and description are required.", true);
+
+  setStatus($("jobStatus"), "Saving...");
+  try {
+    await api("/jobs/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, raw_text }),
+    });
+    setStatus($("jobStatus"), "Job saved.");
+    $("jobTitle").value = "";
+    $("jobText").value = "";
+    await refreshLists();
+  } catch (e) {
+    setStatus($("jobStatus"), "Failed: " + e.message, true);
+  }
+});
+
+// --- Resume upload ---
+$("uploadResumeBtn").addEventListener("click", async () => {
+  const fileInput = $("resumeFile");
+  if (!fileInput.files.length) return setStatus($("resumeStatus"), "Choose a file first.", true);
+
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+
+  setStatus($("resumeStatus"), "Uploading & parsing (calls the LLM)...");
+  try {
+    const resume = await api("/resumes/upload", { method: "POST", body: formData });
+    setStatus($("resumeStatus"), `Parsed: ${resume.candidate_name || resume.filename} — ${
+      (resume.skills || []).length
+    } skills found.`);
+    fileInput.value = "";
+    await refreshLists();
+  } catch (e) {
+    setStatus($("resumeStatus"), "Failed: " + e.message, true);
+  }
+});
+
+// --- Populate dropdowns ---
+async function refreshLists() {
+  try {
+    const [jobs, resumes] = await Promise.all([api("/jobs/"), api("/resumes/")]);
+
+    for (const sel of [$("jobSelect"), $("shortlistJobSelect")]) {
+      sel.innerHTML = jobs.map(j => `<option value="${j.id}">${j.title} (#${j.id})</option>`).join("");
+    }
+    $("matchResumeSelect").innerHTML = resumes
+      .map(r => `<option value="${r.id}">${r.candidate_name || r.filename} (#${r.id})</option>`)
+      .join("");
+  } catch (e) {
+    console.error("Failed to refresh lists", e);
+  }
+}
+$("refreshListsBtn").addEventListener("click", refreshLists);
+
+// --- Run a match ---
+$("runMatchBtn").addEventListener("click", async () => {
+  const job_id = parseInt($("jobSelect").value);
+  const resume_id = parseInt($("matchResumeSelect").value);
+  if (!job_id || !resume_id) return setStatus($("matchStatus"), "Select both a job and a resume.", true);
+
+  setStatus($("matchStatus"), "Scoring with LLM...");
+  try {
+    const result = await api("/matches/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job_id, resume_id }),
+    });
+    setStatus($("matchStatus"), `Score: ${result.score}/10 — ${result.justification}`);
+  } catch (e) {
+    setStatus($("matchStatus"), "Failed: " + e.message, true);
+  }
+});
+
+// --- Load shortlist ---
+$("loadShortlistBtn").addEventListener("click", async () => {
+  const job_id = $("shortlistJobSelect").value;
+  const container = $("shortlistResults");
+  if (!job_id) return;
+
+  container.innerHTML = `<div class="status">Loading...</div>`;
+  try {
+    const entries = await api(`/matches/shortlist/${job_id}`);
+    if (!entries.length) {
+      container.innerHTML = `<div class="status">No scored candidates yet for this job.</div>`;
+      return;
+    }
+    container.innerHTML = entries.map(renderShortlistItem).join("");
+  } catch (e) {
+    container.innerHTML = `<div class="status err">Failed: ${e.message}</div>`;
+  }
+});
+
+function renderShortlistItem(entry) {
+  const badgeClass = entry.score >= 6 ? "" : "low";
+  const matched = (entry.matched_skills || []).map(s => `<span class="tag matched">${s}</span>`).join("");
+  const missing = (entry.missing_skills || []).map(s => `<span class="tag missing">${s}</span>`).join("");
+  return `
+    <div class="shortlist-item">
+      <div class="score-badge ${badgeClass}">${entry.score}</div>
+      <div>
+        <div class="candidate-name">${entry.candidate_name || "Unnamed candidate"}</div>
+        <div class="filename">${entry.filename}</div>
+        <div class="justification">${entry.justification}</div>
+        <div class="skill-tags">${matched}${missing}</div>
+      </div>
+    </div>
+  `;
+}
+
+refreshLists();
+</script>
+
+</body>
+</html>

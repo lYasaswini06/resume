@@ -1,0 +1,18 @@
+Marcus Lee
+Frontend Developer
+
+Experience:
+Frontend Developer, Design Agency (2021 - Present)
+- Built responsive web interfaces using React and TypeScript
+- Collaborated with backend teams via REST API contracts
+- Improved page load performance by 30% through code splitting
+
+Junior Web Developer, Small Business Solutions (2020 - 2021)
+- Built and maintained WordPress sites for small business clients
+- Basic exposure to PHP and MySQL
+
+Education:
+B.A. in Information Technology, ABC University, 2020
+
+Skills:
+JavaScript, TypeScript, React, HTML/CSS, basic SQL, Git

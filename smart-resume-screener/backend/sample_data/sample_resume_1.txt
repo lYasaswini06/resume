@@ -1,0 +1,19 @@
+Asha Rao
+Backend Engineer
+
+Experience:
+Backend Engineer, Fintech Startup (2022 - Present)
+- Built and maintained REST APIs in Python using FastAPI, serving 50K+ daily requests
+- Designed PostgreSQL schemas for transaction and ledger data, optimized slow queries
+- Containerized services with Docker and deployed to AWS ECS
+- Set up CI/CD pipelines using GitHub Actions
+
+Software Engineer Intern, Retail Analytics Co (2021)
+- Built internal dashboards using Flask and SQL
+- Wrote unit and integration tests, contributed to code review process
+
+Education:
+B.Tech in Computer Science, XYZ Institute of Technology, 2022
+
+Skills:
+Python, FastAPI, Flask, PostgreSQL, Docker, AWS, Git, CI/CD, REST APIs
